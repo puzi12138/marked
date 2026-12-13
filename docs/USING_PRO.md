@@ -365,9 +365,11 @@ import { marked, Lexer } from 'marked';
 
 let refLinks = {};
 
-// Override function
 function processAllTokens(tokens) {
-  refLinks = tokens.links;
+  // Inline tokens have no links map. Keep the definitions from block parsing.
+  if ('links' in tokens) {
+    refLinks = tokens.links;
+  }
   return tokens;
 }
 
@@ -386,6 +388,7 @@ marked.parse(`
 [test]: http://example.com
 `);
 
+console.log(marked.parseInline('[test link][test]'));
 console.log(marked.parse(`
 [test link][test]
 `));
@@ -394,6 +397,7 @@ console.log(marked.parse(`
 **Output:**
 
 ```html
+<a href="http://example.com">test link</a>
 <p><a href="http://example.com">test link</a></p>
 ```
 
@@ -692,7 +696,7 @@ The parser takes tokens as input and calls the renderer functions.
 
 <h2 id="extend">Access to Lexer and Parser</h2>
 
-You also have direct access to the lexer and parser if you so desire. The lexer and parser options are the same as passed to `marked.setOptions()` except they have to be full options objects, they don't get merged with the current or default options.
+You can also call the lexer and parser directly. When you omit the options argument, they use the current Marked defaults. If you pass an options object, it replaces those defaults for that call. To override one option while keeping the current defaults, spread `marked.defaults` first: `{ ...marked.defaults, breaks: true }`.
 
 ``` js
 const tokens = marked.lexer(markdown, options);
